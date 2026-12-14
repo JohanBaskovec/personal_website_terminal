@@ -21,6 +21,9 @@ the binary. **After changing anything in `static/`, run `prerender/build.sh`**
 (it builds, pre-renders, and builds again), then commit `prerendered/` too.
 It also makes `static/og.png`, the link preview image.
 
+`/sitemap.xml` (every page and its translation, except the empty projects
+page) and `/robots.txt` are generated in `src/pages.rs`.
+
 ## Files
 
 | File                  | What                                                          |

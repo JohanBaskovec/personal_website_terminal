@@ -156,6 +156,36 @@ fn site(lang: Lang) -> &'static Site {
     }
 }
 
+const ORIGIN: &str = "https://johanbaskovec.fr";
+
+/// Every page in both languages, each pointing to its translation. Projects is
+/// left out until it has content.
+pub static SITEMAP: LazyLock<String> = LazyLock::new(|| {
+    let routes = std::iter::once(None)
+        .chain(ROUTES.iter().map(|(route, _, _)| Some(*route)).filter(|r| *r != Some("projects")));
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" \
+         xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n",
+    );
+    for route in routes {
+        let (en, fr) = (path_of(route, Lang::En), path_of(route, Lang::Fr));
+        for path in [&en, &fr] {
+            xml += &format!(
+                "  <url>\n    <loc>{ORIGIN}{path}</loc>\n\
+                 \x20   <xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"{ORIGIN}{en}\"/>\n\
+                 \x20   <xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"{ORIGIN}{fr}\"/>\n\
+                 \x20   <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{ORIGIN}{en}\"/>\n\
+                 \x20 </url>\n"
+            );
+        }
+    }
+    xml + "</urlset>\n"
+});
+
+/// /run answers any command, so crawlers are kept out of it.
+pub const ROBOTS: &str = "User-agent: *\nDisallow: /run\nDisallow: /api/\n\nSitemap: https://johanbaskovec.fr/sitemap.xml\n";
+
 pub fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {

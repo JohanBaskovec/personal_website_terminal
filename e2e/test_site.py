@@ -7,6 +7,7 @@ Usage: [BROWSER=firefox] python test_site.py path/to/site-binary [screenshot-dir
 """
 
 import json
+import re
 import os
 import socketserver
 import subprocess
@@ -432,6 +433,20 @@ try:
         shot(m, "6-nojs-phone")
         step("no JavaScript, phone: the banner and the menu fit")
         nojs.close()
+
+        # ---- For search engines ----
+        fetch = lambda path: urllib.request.urlopen(BASE + path).read().decode()
+        sitemap = fetch("/sitemap.xml")
+        locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
+        assert len(locs) == 12 and "https://johanbaskovec.fr/fr/cv" in locs, locs
+        assert not any("projet" in loc for loc in locs), "projects is empty, keep it out of the sitemap"
+        for loc in locs:
+            fetch(loc.removeprefix("https://johanbaskovec.fr"))  # raises unless 200
+        assert "Sitemap: https://johanbaskovec.fr/sitemap.xml" in fetch("/robots.txt")
+        assert "Disallow: /run" in fetch("/robots.txt")
+        home = fetch("/en/")
+        assert "Type a command" in home and "Tab completes" not in home, "keyboard hint without JavaScript"
+        step("sitemap.xml lists the 12 pages, robots.txt points to it; no keyboard hint without JavaScript")
 
         # ---- With JavaScript: an address opens its page ----
         d = ctx.new_page()

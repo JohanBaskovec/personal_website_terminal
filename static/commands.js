@@ -174,7 +174,7 @@ async function help({ asCommand = true } = {}) {
     const name = (lang === "fr" && c.names[1]) || c.names[0];
     lines.push(`  [[${name}]]\t${t().commands[c.menu]}`);
   }
-  lines.push("", t().hint);
+  lines.push("", PRERENDER ? t().hint : `${t().hint} ${t().keys}`);
   await term.print(lines, { delay: 60 });
   await term.print(t().footer, { className: "dim" });
 }

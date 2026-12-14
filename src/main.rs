@@ -117,5 +117,13 @@ async fn static_or_page(method: Method, uri: Uri, headers: HeaderMap) -> Respons
     if method != Method::GET && method != Method::HEAD {
         return AppError::NotFound.into_response();
     }
-    pages::page(&uri, &headers)
+    match name {
+        "sitemap.xml" => static_text("application/xml; charset=utf-8", pages::SITEMAP.clone()),
+        "robots.txt" => static_text("text/plain; charset=utf-8", pages::ROBOTS.into()),
+        _ => pages::page(&uri, &headers),
+    }
+}
+
+fn static_text(content_type: &'static str, body: String) -> Response {
+    ([(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, "no-cache")], body).into_response()
 }
