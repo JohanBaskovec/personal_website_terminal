@@ -69,6 +69,12 @@ The password file, `/etc/credstore/site-smtp-password` (root, mode 600), is
 passed to the service by systemd (`ImportCredential=` in `deploy/site.service`).
 After creating or changing it: `systemctl restart site`.
 
+If messages stay unsent for over an hour, `deploy/mail-alert/` sends a push
+notification to the phone (ntfy, on the same server), once a day while it lasts
+and once more when it works again. Installed as
+`/usr/local/bin/contact-mail-alert` with `contact-mail-alert.{service,timer}` in
+`/etc/systemd/system/` (checks every 15 minutes).
+
 ## Test
 
     prerender/build.sh
