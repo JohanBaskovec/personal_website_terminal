@@ -84,6 +84,15 @@ FINISH = """async (route) => {
   // Cloudflare's "e-mail obfuscation" would replace every address (even the
   // prompt, user@johanbaskovec.fr) by "[email protected]" fixed by its own
   // script: wrong without JavaScript. These comments tell it to skip the page.
+  // The page served may already be a pre-rendered one with these comments.
+  for (const node of [...document.body.childNodes]) {
+    if (node.nodeType === Node.COMMENT_NODE && /^\/?email_off$/.test(node.data)) node.remove();
+  }
+  // Same for the blank lines the browser adds at the end of the body each time.
+  while (document.body.lastChild?.nodeType === Node.TEXT_NODE && !document.body.lastChild.data.trim()) {
+    document.body.lastChild.remove();
+  }
+  document.body.append("\\n");
   document.body.prepend(document.createComment("email_off"));
   document.body.append(document.createComment("/email_off"));
   const root = document.documentElement;

@@ -8,7 +8,7 @@ use axum::{
     http::{HeaderMap, header},
     response::{IntoResponse, Response},
 };
-use common::AppError;
+use crate::server::AppError;
 use lettre::Address;
 use serde::Deserialize;
 

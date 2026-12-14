@@ -7,7 +7,7 @@ Wants=network-online.target
 ExecStart=/usr/local/bin/site
 Environment=DATABASE_URL=sqlite:///var/lib/site/site.db
 Environment=BIND=127.0.0.1:3003
-Environment=RUST_LOG=site=info,common=info,tower_http=info
+Environment=RUST_LOG=site=info,tower_http=info
 Environment=NO_COLOR=1
 # Contact form e-mails go through OVH, which hosts the domain's mail (SPF).
 Environment=SMTP_HOST=ssl0.ovh.net

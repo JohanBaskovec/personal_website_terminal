@@ -3,6 +3,7 @@
 mod contact;
 mod mailer;
 mod pages;
+mod server;
 
 use std::sync::{Arc, LazyLock};
 
@@ -13,10 +14,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use common::{
-    AppError,
-    server::{self, BoxError, env_or},
-};
+use server::{AppError, BoxError, env_or};
 use sqlx::SqlitePool;
 use tokio::sync::Notify;
 use tower_http::trace::TraceLayer;
@@ -30,10 +28,10 @@ pub struct AppState {
 
 #[tokio::main]
 async fn main() -> Result<(), BoxError> {
-    server::init_tracing("site=info,common=info,tower_http=info");
+    server::init_tracing("site=info,tower_http=info");
 
     let db = server::open_sqlite(&env_or("DATABASE_URL", "sqlite://site.db")).await?;
-    server::run_migrations(&sqlx::migrate!("./migrations"), &db).await?;
+    sqlx::migrate!("./migrations").run(&db).await?;
     let mail_queue = Arc::new(Notify::new());
     mailer::spawn(db.clone(), mailer::Mailer::from_env()?, mail_queue.clone());
 

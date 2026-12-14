@@ -12,7 +12,7 @@ use lettre::{
 use sqlx::SqlitePool;
 use tokio::sync::Notify;
 
-use common::server::env_or;
+use crate::server::env_or;
 
 pub struct Mailer {
     transport: AsyncSmtpTransport<Tokio1Executor>,

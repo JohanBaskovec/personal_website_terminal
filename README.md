@@ -68,8 +68,18 @@ After creating or changing it: `systemctl restart site`.
 
 ## Test
 
-    site/prerender/build.sh
-    [BROWSER=firefox] /root/e2e-venv/bin/python site/e2e/test_site.py target/debug/site [screenshot-dir]
+    prerender/build.sh
+    [BROWSER=firefox] /root/e2e-venv/bin/python e2e/test_site.py target/debug/site [screenshot-dir]
 
 It runs the app with a temporary database and a fake mail server, with and
 without JavaScript.
+
+## Deploy
+
+    cargo build --release
+    install -m 755 target/release/site /usr/local/bin/site
+    systemctl restart site
+
+`deploy/site.service` goes in `/etc/systemd/system/`. The app listens on
+127.0.0.1:3003 behind nginx; the nginx config (TLS, rate limit on
+`/api/contact`) is part of the server setup, not this repository.
