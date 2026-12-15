@@ -1,0 +1,74 @@
+# Every push or merge to the dev branch: build, test, and publish the program
+# for https://dev.johanbaskovec.fr. The server installs it within a few minutes
+# (deploy/dev/ in the "cloud" repository). If anything fails, the dev site
+# stays as it is.
+name: Dev build
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency: # only the newest commit matters
+  group: dev-build
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --locked
+      - name: Test browser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q playwright==1.66.0
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          # The test starts /usr/bin/chromium, as on the server.
+          sudo ln -sfn "$("$RUNNER_TEMP/venv/bin/python" -c 'from playwright.sync_api import sync_playwright as s
+          with s() as p: print(p.chromium.executable_path)')" /usr/bin/chromium
+      # Chromium's sandbox needs this on Ubuntu 24.04.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: '"$RUNNER_TEMP/venv/bin/python" e2e/test_site.py target/debug/site'
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --release --locked
+      - run: tar -czf build.tar.gz -C target/release site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: build.tar.gz
+          retention-days: 1
+
+  publish:
+    needs: [test, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release only; the server fetches it, GitHub has no access to the server
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view dev-build >/dev/null 2>&1 ||
+            gh release create dev-build --prerelease --target "$GITHUB_SHA" --title "Latest dev build" --notes "Built from the dev branch, for the dev sites. Replaced by every build."
+          echo "$GITHUB_SHA $(sha256sum build.tar.gz | cut -d' ' -f1)" >version.txt
+          gh release upload dev-build build.tar.gz --clobber
+          gh release upload dev-build version.txt --clobber # last: the server looks at this one

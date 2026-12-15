@@ -99,6 +99,14 @@ and once more when it works again. Installed as
 It runs the app with a temporary database and a fake mail server, with and
 without JavaScript.
 
+## Dev site
+
+Every push or merge to the `dev` branch is tested by GitHub
+(`.github/workflows/dev.yml`) and, if that passes, appears on
+https://dev.johanbaskovec.fr (password) within a few minutes. How that works:
+`deploy/dev/README.md` in the [cloud](https://github.com/JohanBaskovec/cloud)
+repository. Going live is separate: merge `dev` into `main`, then deploy:
+
 ## Deploy
 
     cargo build --release

@@ -146,7 +146,8 @@ try:
         expect(page.locator("#prompt")).to_be_visible(timeout=20_000)
         kernel = open("/proc/sys/kernel/osrelease").read().strip()
         expect(out).to_contain_text(f"Linux johanbaskovec.fr {kernel}")
-        expect(out).to_contain_text("Debian GNU/Linux")
+        distro = re.search(r'^PRETTY_NAME="?([^"\n]+)', open("/etc/os-release").read(), re.M)[1]
+        expect(out).to_contain_text(distro)
         expect(out).to_contain_text("This is your first login")
         banner = page.locator(".banner")
         assert banner.get_attribute("data-cols") == "94", banner.get_attribute("data-cols")
