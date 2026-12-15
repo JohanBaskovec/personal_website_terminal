@@ -306,6 +306,9 @@ input.addEventListener("keydown", (e) => {
   const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
   if (e.key === "Enter" && !e.isComposing) {
     e.preventDefault();
+    // Not on to the document, where a key press skips the animation: this
+    // one starts the command, it shouldn't also skip what it prints.
+    e.stopPropagation();
     submit();
   } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
     e.preventDefault();

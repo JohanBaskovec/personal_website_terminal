@@ -127,10 +127,14 @@ def run(page, command):
 try:
     with sync_playwright() as p:
         engine = p.firefox if os.environ.get("BROWSER") == "firefox" else p.chromium
-        launch = {} if engine is p.firefox else {"executable_path": "/usr/bin/chromium"}
+        # SwiftShader: WebGL without a GPU, for the 3D laptop.
+        launch = {} if engine is p.firefox else {"executable_path": "/usr/bin/chromium",
+                                                 "args": ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]}
         browser = engine.launch(**launch)
         ctx = browser.new_context(viewport={"width": 1100, "height": 800}, locale="en-US",
                                   device_scale_factor=2 if SHOTS else 1)
+        # Already booted in this tab: straight to the site (the laptop is tested below).
+        ctx.add_init_script("sessionStorage.setItem('booted', '1')")
         page = ctx.new_page()
         watch(page, "desktop")
 
@@ -320,9 +324,74 @@ try:
         expect(page.locator("#prompt")).to_be_visible(timeout=15_000)
         step("exit closes the connection; reconnect logs in again")
 
+        # ---- First visit in a tab: the laptop, its boot, then the site ----
+        fresh = browser.new_context(viewport={"width": 1100, "height": 700}, locale="en-US",
+                                    device_scale_factor=2 if SHOTS else 1)
+        f = fresh.new_page()
+        watch(f, "laptop")
+        f.goto(BASE + "/en/resume")
+        fo = f.locator("#output")
+        intro = f.locator("#intro")
+        has_gl = f.evaluate("!!document.createElement('canvas').getContext('webgl2')")
+        if has_gl:
+            expect(f.locator("#intro .power")).to_have_text("Click to power on", timeout=20_000)
+            expect(f.locator("#screen")).to_be_hidden()
+            shot(f, "0-laptop")
+            intro.click()
+            expect(intro).to_have_count(0, timeout=15_000)
+            laptop = "the laptop powers on, the camera flies into its screen"
+        else:
+            laptop = "no WebGL, so no laptop"
+        expect(fo).to_contain_text("Welcome to Arch Linux!", timeout=15_000)
+        expect(fo).to_contain_text("Dependency failed for Reading the Documentation.", timeout=20_000)
+        shot(f, "0-boot")
+        f.keyboard.press("Space")  # skip the rest
+        expect(fo).to_contain_text("you@home:~$ ssh user@johanbaskovec.fr", timeout=5000)
+        expect(fo).to_contain_text("home login: you")
+        expect(fo).to_contain_text("Want to work together?", timeout=10_000)  # then the page asked for
+        expect(f).to_have_url(BASE + "/en/resume")
+        expect(f.locator("#prompt")).to_be_visible(timeout=10_000)
+        step(f"first visit: {laptop}; Arch boots and logs in, then ssh; a key skips; then the page asked for")
+
+        f.reload()
+        expect(fo).to_contain_text("ssh user@johanbaskovec.fr")
+        expect(intro).to_have_count(0)
+        expect(fo).not_to_contain_text("Arch Linux")
+        expect(f.locator("#prompt")).to_be_visible(timeout=20_000)
+        expect(fo).to_contain_text("Want to work together?", timeout=10_000)
+        expect(f.locator("#prompt")).to_be_visible(timeout=10_000)
+        step("reload in the same tab: no laptop, no boot")
+
+        run(f, "reboot")
+        expect(fo).to_contain_text("Interactive authentication required")
+        run(f, "exit")
+        f.keyboard.type("reboot")
+        f.keyboard.press("Enter")
+        expect(fo).to_contain_text("reboot: Restarting system", timeout=10_000)
+        expect(fo).to_contain_text("Welcome to Arch Linux!", timeout=10_000)
+        f.keyboard.press("Space")
+        expect(f.locator("#ps1-remote")).to_be_visible(timeout=10_000)
+        expect(f.locator("#prompt")).to_be_visible(timeout=10_000)
+        step("reboot: refused on the server; after exit, the laptop reboots and logs in again")
+        if has_gl:
+            run(f, "exit")
+            f.keyboard.type("poweroff")
+            f.keyboard.press("Enter")
+            expect(fo).to_contain_text("reboot: Power down", timeout=10_000)
+            expect(f.locator("#intro .power")).to_have_text("Click to power on", timeout=20_000)
+            f.keyboard.press("Enter")
+            expect(intro).to_have_count(0, timeout=15_000)
+            expect(fo).to_contain_text("Welcome to Arch Linux!", timeout=15_000)
+            f.keyboard.press("Space")
+            expect(f.locator("#ps1-remote")).to_be_visible(timeout=10_000)
+            expect(f.locator("#prompt")).to_be_visible(timeout=10_000)
+            step("poweroff: back to the laptop; Enter powers it on again")
+        fresh.close()
+
         # ---- Phone: tmux look, touch ----
         phone = browser.new_context(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=engine is p.chromium,
                                     locale="fr-FR", device_scale_factor=2 if SHOTS else 1)
+        phone.add_init_script("sessionStorage.setItem('booted', '1')")
         m = phone.new_page()
         watch(m, "phone")
         m.goto(BASE)

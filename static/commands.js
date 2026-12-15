@@ -4,6 +4,7 @@
 import * as term from "/terminal.js";
 import { TEXT, EMAIL } from "/text.js";
 import { BANNERS } from "/banner.js";
+import * as boot from "/boot.js";
 
 // Pre-rendering: the server's HTML version is this page, run once with no
 // animation (see prerender/prerender.py).
@@ -106,6 +107,8 @@ const COMMANDS = [
   { names: ["hello", "hi", "bonjour", "salut"], run: () => term.print(t().hello) },
   { names: ["exit", "logout", "quit"], run: logout },
   { names: ["ssh", "reconnect"], run: reconnect },
+  { names: ["reboot"], run: () => restart({ reboot: true }) },
+  { names: ["poweroff", "shutdown", "halt"], run: () => restart({ reboot: false }) },
 ];
 
 const find = (name) => COMMANDS.find((c) => c.names.includes(name));
@@ -119,7 +122,7 @@ async function execute(line) {
   const command = find(name.toLowerCase());
   setWindow(command ? command.names[0] : name);
   try {
-    if (!connected && !["ssh", "reconnect", "clear", "effacer", "cls"].includes(name.toLowerCase())) {
+    if (!connected && !["ssh", "reconnect", "clear", "effacer", "cls", "reboot", "poweroff", "shutdown", "halt"].includes(name.toLowerCase())) {
       return await term.print([`bash: ${name}: command not found`, t().reconnect], { plain: false });
     }
     if (command) return await command.run(args, name.toLowerCase());
@@ -241,6 +244,19 @@ async function reconnect() {
   term.setRemote(true);
   term.clear();
   await login({ typeSsh: false });
+}
+
+// ---- reboot, poweroff: only the visitor's own computer, after exit ----
+
+async function restart({ reboot }) {
+  if (connected) return term.print(t().rebootDenied(reboot ? "reboot" : "power off"));
+  document.documentElement.classList.add("booting");
+  await boot.shutdown({ reboot });
+  // Powered off: back to the laptop, and wait for the visitor to start it again.
+  if (!reboot) await laptop({ fromScreen: true });
+  connected = true;
+  term.setRemote(true);
+  await bootAndLogin();
 }
 
 // ---- contact ----
@@ -432,6 +448,37 @@ async function login({ typeSsh }) {
   term.focusPrompt();
 }
 
+// ---- Arriving: the laptop, its boot, then the ssh login ----
+
+/// The laptop in 3D (laptop.js, with Three.js: only loaded when needed).
+/// Resolves once its screen fills the page; at once without WebGL.
+async function laptop(options) {
+  const root = document.documentElement;
+  root.classList.add("intro");
+  try {
+    const { show } = await import("/laptop.js");
+    await show({ ...options, text: t().intro });
+  } catch (error) {
+    console.info("No 3D laptop:", error);
+  } finally {
+    root.classList.remove("intro");
+  }
+}
+
+/// The laptop's boot, its login, then ssh to the site. A key press skips it all.
+async function bootAndLogin() {
+  const root = document.documentElement;
+  root.classList.add("booting");
+  await term.run(async () => {
+    try {
+      await boot.boot();
+    } finally {
+      root.classList.remove("booting");
+    }
+    await login({ typeSsh: true });
+  });
+}
+
 // ---- tmux status bar (shown on phones) ----
 
 function setWindow(name) {
@@ -462,7 +509,15 @@ async function start() {
     term.setInstant(true);
     window.prerender = { term, TEXT, lang: () => lang, execute };
   }
-  await login({ typeSsh: true });
+  // The first time in this tab: the laptop, then its boot. Afterwards (reload,
+  // another page), straight to the site.
+  if (!PRERENDER && !runCommand && !sessionStorage.getItem("booted")) {
+    await laptop({});
+    sessionStorage.setItem("booted", "1");
+    await bootAndLogin();
+  } else {
+    await login({ typeSsh: true });
+  }
   const command = initialRoute ? ROUTES[initialRoute][lang] : runCommand;
   if (command) {
     const running = term.typeCommand(command);

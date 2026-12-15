@@ -100,6 +100,12 @@ const ASSETS: &[(&str, &str, &[u8])] = &[
     ("commands.js", JS, include_bytes!("../static/commands.js")),
     ("text.js", JS, include_bytes!("../static/text.js")),
     ("banner.js", JS, include_bytes!("../static/banner.js")),
+    ("boot.js", JS, include_bytes!("../static/boot.js")),
+    // The 3D laptop, first visit only. vendor/: Three.js (only the parts
+    // laptop.js uses, minified) and the Orbitron font, see static/vendor/README.
+    ("laptop.js", JS, include_bytes!("../static/laptop.js")),
+    ("vendor/three.js", JS, include_bytes!("../static/vendor/three.js")),
+    ("vendor/orbitron-700.woff2", "font/woff2", include_bytes!("../static/vendor/orbitron-700.woff2")),
     ("favicon.svg", "image/svg+xml", include_bytes!("../static/favicon.svg")),
     // Link preview image, made by prerender.py.
     ("og.png", "image/png", include_bytes!("../static/og.png")),

@@ -5,6 +5,16 @@ the server over SSH. On phones it looks like a tmux session. No frontend
 framework, no build step: plain ES modules in `static/`, served by a small
 Axum app.
 
+The first time in a browser tab, the visitor sees a grey laptop in 3D, in a
+neon city, with "Click to power on" (Enter or Space work too). It lights up,
+the camera flies into its screen, and the screen becomes the page: the laptop
+boots Arch Linux in the terminal (with a few lines that aren't quite real),
+logs in by itself, then types `ssh user@johanbaskovec.fr` as before. A key
+press or a tap skips the boot. Reloading, or opening another page in the same
+tab, goes straight to the site (`sessionStorage`). Without WebGL, the boot
+starts without the laptop. After `exit`, `reboot` reboots the laptop and
+`poweroff` turns it off, back to the 3D view; on the "server" they are refused.
+
 ## Without JavaScript
 
 Every page also exists as plain HTML, for visitors without JavaScript, search
@@ -19,7 +29,10 @@ That HTML is the terminal itself, run once in headless Chromium with no
 animation (`prerender/prerender.py`), saved in `prerendered/` and compiled into
 the binary. **After changing anything in `static/`, run `prerender/build.sh`**
 (it builds, pre-renders, and builds again), then commit `prerendered/` too.
-It also makes `static/og.png`, the link preview image.
+It also makes `static/og.png`, the link preview image (it shows the kernel and
+distribution of the machine it runs on: don't commit one made elsewhere than
+the server). New files in `static/` must also be listed in `ASSETS`
+(`src/main.rs`): they are compiled into the binary.
 
 `/sitemap.xml` (every page and its translation, except the empty projects
 page) and `/robots.txt` are generated in `src/pages.rs`.
@@ -32,6 +45,9 @@ page) and `/robots.txt` are generated in `src/pages.rs`.
 | `static/commands.js`  | The commands (help, resume, contact...), login, tmux bar       |
 | `static/text.js`      | All the text, in English and French. Edit the resume here     |
 | `static/banner.js`    | The big ASCII-art title, in several widths (made with figlet) |
+| `static/laptop.js`    | The 3D laptop and the flight into its screen (Three.js)        |
+| `static/boot.js`      | The laptop's boot and shutdown, printed in the terminal         |
+| `static/vendor/`      | Three.js (a minified subset) and the Orbitron font, see its README |
 | `src/contact.rs`      | `POST /api/contact`: checks and stores messages               |
 | `src/mailer.rs`       | Sends stored messages by e-mail, retries until it works       |
 | `src/main.rs`         | `GET /api/info` (kernel, distro, visitor IP), static files    |

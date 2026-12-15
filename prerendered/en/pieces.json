@@ -22,6 +22,10 @@
   "cat": "<div class=\"line error\">cat: No such file or directory</div>",
   "less": "<div class=\"line error\">cat: No such file or directory</div>",
   "more": "<div class=\"line error\">cat: No such file or directory</div>",
+  "reboot": "<div class=\"line\">Failed to reboot system via logind: Interactive authentication required.</div><div class=\"line\">(This is johanbaskovec.fr. To turn off your own computer, <a href=\"/run?cmd=exit&amp;lang=en\" class=\"cmd\" data-cmd=\"exit\">exit</a> first.)</div>",
+  "poweroff": "<div class=\"line\">Failed to power off system via logind: Interactive authentication required.</div><div class=\"line\">(This is johanbaskovec.fr. To turn off your own computer, <a href=\"/run?cmd=exit&amp;lang=en\" class=\"cmd\" data-cmd=\"exit\">exit</a> first.)</div>",
+  "shutdown": "<div class=\"line\">Failed to power off system via logind: Interactive authentication required.</div><div class=\"line\">(This is johanbaskovec.fr. To turn off your own computer, <a href=\"/run?cmd=exit&amp;lang=en\" class=\"cmd\" data-cmd=\"exit\">exit</a> first.)</div>",
+  "halt": "<div class=\"line\">Failed to power off system via logind: Interactive authentication required.</div><div class=\"line\">(This is johanbaskovec.fr. To turn off your own computer, <a href=\"/run?cmd=exit&amp;lang=en\" class=\"cmd\" data-cmd=\"exit\">exit</a> first.)</div>",
   "exit": "<div class=\"line\">logout</div><div class=\"line\">Connection to johanbaskovec.fr closed.</div><div class=\"line\">&nbsp;</div><div class=\"line\"><a href=\"/run?cmd=reconnect&amp;lang=en\" class=\"cmd\" data-cmd=\"reconnect\">&gt; reconnect</a></div>",
   "logout": "<div class=\"line\">bash: logout: command not found</div><div class=\"line\"><a href=\"/run?cmd=reconnect&amp;lang=en\" class=\"cmd\" data-cmd=\"reconnect\">&gt; reconnect</a></div>",
   "quit": "<div class=\"line\">bash: quit: command not found</div><div class=\"line\"><a href=\"/run?cmd=reconnect&amp;lang=en\" class=\"cmd\" data-cmd=\"reconnect\">&gt; reconnect</a></div>"

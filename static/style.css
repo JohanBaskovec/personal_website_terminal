@@ -143,3 +143,128 @@ html:not(.js) #input {
     background: var(--tmux); color: #000;
   }
 }
+
+/* ---- Booting the visitor's laptop (boot.js) ---- */
+.hl { color: #fff; }
+.warn { color: var(--link); }
+.cyan { color: #34e2e2; }
+.tty-cursor { animation: tty-blink 1s step-end infinite; }
+@keyframes tty-blink { 50% { visibility: hidden; } }
+.booting #tmux { display: none; }
+@media (max-width: 700px) { .booting #screen { bottom: 0; } }
+
+/* ---- The laptop in 3D, before all that (laptop.js) ---- */
+@font-face {
+  font-family: "Orbitron";
+  src: url("/vendor/orbitron-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+.intro #screen, .intro #tmux { visibility: hidden; }
+#intro {
+  --magenta: #ff2bd6;
+  --cyan: #00e5ff;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(ellipse 120% 60% at 50% 58%, #4a0f5c 0%, #160629 45%, #040108 100%);
+  font-family: "Orbitron", "DejaVu Sans Mono", monospace;
+  font-weight: 700;
+  transition: opacity 0.35s;
+  -webkit-tap-highlight-color: transparent;
+}
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; }
+#intro.ready canvas, #intro.inside canvas { opacity: 1; }
+#intro.inside { background: #000; cursor: default; }
+#intro.inside canvas { transition: none; }
+#intro.done { opacity: 0; }
+/* Scanlines and a vignette, over the 3D. */
+#intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+  transition: opacity 0.8s;
+}
+#intro.on::after { opacity: 0; }
+
+#intro .power {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  padding: 0.5em 0.9em;
+  border: 0;
+  background: none;
+  color: #fff4fd;
+  font: inherit;
+  font-size: clamp(1.05rem, 3.4vw, 2.5rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  width: max-content;
+  max-width: 94vw;
+  cursor: pointer;
+  text-shadow: 0 0 2px #fff, 0 0 10px var(--magenta), 0 0 24px var(--magenta), 0 0 46px #a100ff;
+  animation: neon-flicker 5s infinite;
+  transition: opacity 0.3s, letter-spacing 0.3s;
+}
+#intro .power:disabled { cursor: inherit; }
+#intro:not(.ready) .power { opacity: 0.6; font-size: clamp(0.8rem, 2vw, 1.2rem); animation: loading 1.2s ease-in-out infinite; }
+#intro.inside .power, #intro.on .power { opacity: 0; letter-spacing: 0.5em; animation: none; }
+#intro .power:focus-visible { outline: 1px solid var(--cyan); outline-offset: 0.2em; }
+#intro.ready .power:hover { color: #fff; letter-spacing: 0.2em; }
+/* Glitch: the text, again, in cyan and magenta, sliced and shifted now and then. */
+#intro.ready .power::before, #intro.ready .power::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  text-shadow: none;
+  opacity: 0.85;
+}
+#intro.ready .power::before { color: var(--cyan); animation: glitch-a 3.2s infinite steps(1); }
+#intro.ready .power::after { color: var(--magenta); animation: glitch-b 3.2s infinite steps(1); }
+#intro.on .power::before, #intro.on .power::after { display: none; }
+@keyframes glitch-a {
+  0%, 86%, 100% { clip-path: inset(0 0 100% 0); transform: none; }
+  88% { clip-path: inset(10% 0 60% 0); transform: translate(-4px, -1px); }
+  91% { clip-path: inset(55% 0 20% 0); transform: translate(3px, 1px); }
+  94% { clip-path: inset(30% 0 45% 0); transform: translate(-2px, 0); }
+}
+@keyframes glitch-b {
+  0%, 87%, 100% { clip-path: inset(0 0 100% 0); transform: none; }
+  89% { clip-path: inset(65% 0 5% 0); transform: translate(4px, 1px); }
+  92% { clip-path: inset(15% 0 70% 0); transform: translate(-3px, -1px); }
+  95% { clip-path: inset(40% 0 35% 0); transform: translate(2px, 0); }
+}
+@keyframes neon-flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: 0.55; }
+}
+@keyframes loading { 50% { opacity: 0.25; } }
+
+#intro .hud {
+  position: absolute;
+  font-size: clamp(0.55rem, 1.1vw, 0.75rem);
+  letter-spacing: 0.25em;
+  color: var(--cyan);
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.5s;
+}
+#intro .top-left { top: 1.2rem; left: 1.4rem; color: #fff; text-shadow: 0 0 6px var(--magenta), 0 0 16px var(--magenta); }
+#intro .top-right { top: 1.2rem; right: 1.4rem; }
+#intro .bottom-left { bottom: 1.2rem; left: 1.4rem; }
+#intro .bottom-right { bottom: 1.2rem; right: 1.4rem; color: var(--magenta); text-shadow: 0 0 8px rgba(255, 43, 214, 0.7); }
+#intro.on .hud, #intro.inside .hud { opacity: 0; }
+@media (max-width: 500px) { #intro .bottom-right, #intro .top-right { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #intro .power, #intro.ready .power::before, #intro.ready .power::after { animation: none; }
+}

@@ -37,7 +37,7 @@ ROUTES = {"help": {"en": "help", "fr": "aide"}, "resume": {"en": "resume", "fr":
 # "XCMDX" gives the prompt line and "command not found". exit: last, it logs out.
 COMMANDS = ["XCMDX", "whoami", "ls", "dir", "pwd", "uname", "uname -a", "sudo", "su", "rm", "rm -rf /",
             "vim", "vi", "nano", "emacs", "ed", "hello", "hi", "bonjour", "salut", "cat", "less", "more",
-            "exit", "logout", "quit"]
+            "reboot", "poweroff", "shutdown", "halt", "exit", "logout", "quit"]
 
 # Turns the live page into its HTML version.
 FINISH = """async (route) => {
