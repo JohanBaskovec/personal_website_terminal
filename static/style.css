@@ -20,9 +20,14 @@ body {
 }
 ::selection { background: var(--fg); color: var(--bg); }
 
+/* --vv-top and --vv-height: the part of the page not under a phone's
+   keyboard (set by terminal.js). */
 #screen {
   position: fixed;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: var(--vv-top, 0px);
+  height: var(--vv-height, 100%);
   overflow-y: auto;
   container: screen / inline-size; /* layouts below adapt to its width in characters */
   padding: 0.5rem 0.75rem 1.5rem;
@@ -135,10 +140,12 @@ html:not(.js) #input {
 @media (max-width: 700px) {
   body { font-size: 13px; }
   html:not(.js) #input { font-size: 16px; } /* smaller makes phones zoom in */
-  #screen { bottom: var(--line); padding: 0.4rem 0.5rem 1rem; }
+  #screen { height: calc(var(--vv-height, 100%) - var(--line)); padding: 0.4rem 0.5rem 1rem; }
+  /* Just above the keyboard when it is open, like in a phone's terminal app. */
   #tmux {
     display: flex; justify-content: space-between;
-    position: fixed; left: 0; right: 0; bottom: 0; height: var(--line);
+    position: fixed; left: 0; right: 0; height: var(--line);
+    top: calc(var(--vv-top, 0px) + var(--vv-height, 100%) - var(--line));
     padding: 0 0.3rem; overflow: hidden; white-space: pre;
     background: var(--tmux); color: #000;
   }
@@ -151,7 +158,7 @@ html:not(.js) #input {
 .tty-cursor { animation: tty-blink 1s step-end infinite; }
 @keyframes tty-blink { 50% { visibility: hidden; } }
 .booting #tmux { display: none; }
-@media (max-width: 700px) { .booting #screen { bottom: 0; } }
+@media (max-width: 700px) { .booting #screen { height: var(--vv-height, 100%); } }
 
 /* ---- The laptop in 3D, before all that (laptop.js) ---- */
 @font-face {

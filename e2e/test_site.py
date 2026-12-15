@@ -411,6 +411,24 @@ try:
         assert overflow <= 1, f"horizontal scrolling in the phone resume: {overflow}px"
         shot(m, "5-phone-cv")
         step(f"phone: tmux status bar, French by default, banner fits ({cols} columns), tap a command")
+
+        # The keyboard opens (Android shrinks the page; iOS covers it, handled the
+        # same way through visualViewport): the cursor, then the form, stay in view.
+        expect(m.locator("#prompt")).to_be_visible(timeout=10_000)
+        in_view = """sel => { const r = document.querySelector(sel).getBoundingClientRect();
+                                 return r.top >= 0 && r.bottom <= visualViewport.height; }"""
+        m.locator("#input").focus()
+        m.set_viewport_size({"width": 390, "height": 430})
+        m.wait_for_function(in_view, arg="#cursor", timeout=3000)
+        m.keyboard.type("contact")
+        m.keyboard.press("Enter")
+        expect(m.locator("form.contact [name=name]")).to_be_focused()
+        m.wait_for_function(in_view, arg="form.contact [name=name]", timeout=3000)
+        m.wait_for_function(in_view, arg="form.contact .rule", timeout=3000)
+        shot(m, "5b-phone-keyboard")
+        m.keyboard.press("Escape")
+        m.set_viewport_size({"width": 390, "height": 760})
+        step("phone keyboard: the cursor and the contact form stay in view above it")
         phone.close()
 
         # ---- Without JavaScript: the pre-rendered HTML version ----

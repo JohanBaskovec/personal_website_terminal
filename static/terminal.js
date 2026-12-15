@@ -252,6 +252,7 @@ function renderInput() {
   cursor.classList.remove("blink");
   void cursor.offsetWidth;
   cursor.classList.add("blink");
+  if (document.activeElement === input) keepInView(cursor);
 }
 
 function setInput(value) {
@@ -372,6 +373,56 @@ screen.addEventListener("click", (e) => {
   if (getSelection().toString() || e.target.closest("a, input, textarea, button")) return;
   focusPrompt({ evenOnTouch: true });
 });
+
+// ---- Phones: the on-screen keyboard ----
+//
+// iOS lays it over the bottom of the page, where the prompt is; Android
+// shrinks the page instead (interactive-widget in the HTML) but leaves it
+// scrolled where it was. Either way: fit the screen to what the keyboard
+// leaves visible, and keep the cursor, or the form field, in view.
+
+const viewport = window.visualViewport;
+
+/// Scroll the screen just enough for `el` to be visible (its top, if it is
+/// taller than the screen).
+function keepInView(el) {
+  const box = el.getBoundingClientRect();
+  const view = screen.getBoundingClientRect();
+  const margin = 4;
+  if (box.top < view.top + margin || box.height > view.height - 2 * margin) {
+    screen.scrollTop -= view.top + margin - box.top;
+  } else if (box.bottom > view.bottom - margin) {
+    screen.scrollTop += box.bottom - view.bottom + margin;
+  }
+}
+
+function keepFocusInView() {
+  const active = document.activeElement;
+  if (active === input) return keepInView(cursor);
+  if (!active?.matches("input, textarea") || !screen.contains(active)) return;
+  // As much of the form as fits, then surely the field being typed in.
+  const form = active.closest("form");
+  if (form) keepInView(form);
+  keepInView(active.closest(".field") ?? active);
+}
+
+function fitViewport() {
+  // Not when zoomed in: then only part of the page is visible on purpose.
+  if (viewport.scale > 1.01) return;
+  const style = document.documentElement.style;
+  style.setProperty("--vv-top", `${viewport.offsetTop}px`);
+  style.setProperty("--vv-height", `${viewport.height}px`);
+  keepFocusInView();
+}
+
+if (viewport) {
+  viewport.addEventListener("resize", fitViewport);
+  viewport.addEventListener("scroll", fitViewport);
+  fitViewport();
+}
+// Focused while the keyboard is already open (the contact form, after Enter):
+// no resize then.
+screen.addEventListener("focusin", () => requestAnimationFrame(keepFocusInView));
 
 // Typing anywhere goes to the prompt.
 document.addEventListener("keydown", (e) => {
