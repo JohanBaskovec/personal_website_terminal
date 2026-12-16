@@ -465,7 +465,35 @@ async function laptop(options) {
   }
 }
 
-/// The laptop's boot, its login, then ssh to the site. A key press skips it all.
+/// The first time in this tab: the laptop, its boot, its login, then ssh.
+/// Only the Skip button skips it: a key press or a tap could be an accident,
+/// or curiosity.
+async function firstVisit() {
+  const stop = new AbortController();
+  const skip = document.createElement("button");
+  skip.id = "skip";
+  skip.type = "button";
+  skip.textContent = t().intro.skip;
+  skip.addEventListener("click", () => {
+    skip.hidden = true;
+    term.skipAll();
+    stop.abort();
+  });
+  document.body.append(skip);
+  term.setSkippable(false);
+  try {
+    await laptop({ signal: stop.signal });
+    sessionStorage.setItem("booted", "1");
+    await bootAndLogin();
+  } finally {
+    term.setSkippable(true);
+    skip.remove();
+    term.focusPrompt();
+  }
+}
+
+/// The laptop's boot, its login, then ssh to the site. A key press skips it all
+/// (but on the first visit, see above).
 async function bootAndLogin() {
   const root = document.documentElement;
   root.classList.add("booting");
@@ -512,9 +540,7 @@ async function start() {
   // The first time in this tab: the laptop, then its boot. Afterwards (reload,
   // another page), straight to the site.
   if (!PRERENDER && !runCommand && !sessionStorage.getItem("booted")) {
-    await laptop({});
-    sessionStorage.setItem("booted", "1");
-    await bootAndLogin();
+    await firstVisit();
   } else {
     await login({ typeSsh: true });
   }

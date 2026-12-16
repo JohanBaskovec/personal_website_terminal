@@ -29,20 +29,23 @@ const FLIGHT = reduced ? 1.2 : 2.9; // seconds
 /// Show the laptop and wait for a click, then power it on and fly into the
 /// screen. Resolves once the screen fills the page and the HTML page shows.
 /// `fromScreen`: start inside the screen and fly out first (after poweroff).
+/// `signal`: aborting it (the Skip button) removes the laptop at once.
 /// Rejects without WebGL: the page then boots without the laptop.
-export async function show({ text, fromScreen = false }) {
+export async function show({ text, fromScreen = false, signal }) {
+  const skipped = new Promise((resolve) => signal?.addEventListener("abort", resolve, { once: true }));
   const ui = overlay(text);
   if (fromScreen) ui.root.classList.add("inside");
   document.body.append(ui.root);
   let stage;
   try {
-    const THREE = await import("/vendor/three.js");
+    const THREE = await Promise.race([import("/vendor/three.js"), skipped]);
+    if (signal?.aborted) return ui.close();
     stage = createStage(THREE, ui);
   } catch (error) {
     ui.close();
     throw error;
   }
-  try {
+  const play = async () => {
     if (fromScreen) {
       await stage.flyOut();
       ui.root.classList.remove("inside");
@@ -54,6 +57,9 @@ export async function show({ text, fromScreen = false }) {
     // The screen fills the page: swap it for the page, which is just as black.
     ui.root.classList.add("done");
     await new Promise((r) => setTimeout(r, 350));
+  };
+  try {
+    await Promise.race([play(), skipped]);
   } finally {
     stage.dispose();
     ui.close();
@@ -84,7 +90,8 @@ function overlay(text) {
   };
   const status = hud("bottom-left", text.standby);
   const clock = hud("top-right", "");
-  root.append(canvas, hud("top-left", "JOHANBASKOVEC.FR"), clock, status, hud("bottom-right", "SYS 2.0.77 // TTY1"), button);
+  // Bottom right: the Skip button (commands.js), above all this.
+  root.append(canvas, hud("top-left", "JOHANBASKOVEC.FR"), clock, status, button);
   const tick = () => (clock.textContent = new Date().toTimeString().slice(0, 8));
   tick();
   const timer = setInterval(tick, 1000);
@@ -97,10 +104,11 @@ function overlay(text) {
     status.textContent = text.booting;
     resolveClick();
   };
-  // Enter or Space work too, wherever the focus is. Keys stop here while the
-  // laptop is shown: the terminal behind would take them as "skip the boot".
+  // Enter or Space work too, wherever the focus is, but on another button
+  // (Skip). Keys stop here while the laptop is shown: the terminal behind
+  // would take them as "skip the boot".
   const onKey = (e) => {
-    if (e.key === "Tab") return;
+    if (e.key === "Tab" || (e.target instanceof HTMLButtonElement && !root.contains(e.target))) return;
     e.stopPropagation();
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();

@@ -9,8 +9,9 @@ The first time in a browser tab, the visitor sees a grey laptop in 3D, in a
 neon city, with "Click to power on" (Enter or Space work too). It lights up,
 the camera flies into its screen, and the screen becomes the page: the laptop
 boots Arch Linux in the terminal (with a few lines that aren't quite real),
-logs in by itself, then types `ssh user@johanbaskovec.fr` as before. A key
-press or a tap skips the boot. Reloading, or opening another page in the same
+logs in by itself, then types `ssh user@johanbaskovec.fr` as before. On this
+first visit, only the "Skip ->" button in the bottom-right corner skips it
+(keys and taps don't). Reloading, or opening another page in the same
 tab, goes straight to the site (`sessionStorage`). Without WebGL, the boot
 starts without the laptop. After `exit`, `reboot` reboots the laptop and
 `poweroff` turns it off, back to the 3D view; on the "server" they are refused.

@@ -269,9 +269,26 @@ html:not(.js) #input {
 #intro .top-left { top: 1.2rem; left: 1.4rem; color: #fff; text-shadow: 0 0 6px var(--magenta), 0 0 16px var(--magenta); }
 #intro .top-right { top: 1.2rem; right: 1.4rem; }
 #intro .bottom-left { bottom: 1.2rem; left: 1.4rem; }
-#intro .bottom-right { bottom: 1.2rem; right: 1.4rem; color: var(--magenta); text-shadow: 0 0 8px rgba(255, 43, 214, 0.7); }
 #intro.on .hud, #intro.inside .hud { opacity: 0; }
-@media (max-width: 500px) { #intro .bottom-right, #intro .top-right { display: none; } }
+@media (max-width: 500px) { #intro .top-right { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   #intro .power, #intro.ready .power::before, #intro.ready .power::after { animation: none; }
 }
+
+/* The first visit's only way to skip the laptop, its boot and the login
+   (commands.js): a key press or a tap could be an accident, or curiosity. */
+#skip {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  padding: 0.35em 0.9em;
+  border: 1px solid var(--dim);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+#skip:hover, #skip:focus-visible { background: var(--fg); color: var(--bg); outline: none; }
+/* Phones: above the tmux bar. */
+@media (max-width: 700px) { #skip { right: 0.6rem; bottom: calc(var(--line) + 0.6rem); } }

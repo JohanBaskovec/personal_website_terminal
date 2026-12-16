@@ -11,6 +11,7 @@ const [before, cursor, after] = ["#before", "#cursor", "#after"].map($);
 
 let busy = 0;          // > 0 while something is printing
 let skipping = false;  // a key or tap asked to finish printing now
+let skippable = true;  // a key press, tap or click on a command does that
 let waiting = [];      // resolvers of the current delays, for skipping
 const history = JSON.parse(sessionStorage.getItem("history") ?? "[]");
 let historyPos = history.length;
@@ -41,6 +42,23 @@ function wait(ms) {
 
 /// Pause inside a sequence (skippable like printing).
 export const pause = wait;
+
+/// Whether a key press, a tap or a click on a command skips what is printing
+/// (not during the first visit: only its Skip button does).
+export function setSkippable(value) {
+  skippable = value;
+}
+
+/// Skip everything until what runs, or is about to run, ends (Skip button).
+export function skipAll() {
+  skipping = true;
+  waiting.splice(0).forEach((resolve) => resolve());
+}
+
+/// What a key press, a tap or a click does while something is printing.
+function skipByVisitor() {
+  if (skippable) skip();
+}
 
 /// Finish the current printing immediately.
 export function skip() {
@@ -300,7 +318,7 @@ document.addEventListener("selectionchange", () => document.activeElement === in
 
 input.addEventListener("keydown", (e) => {
   if (busy) {
-    skip();
+    skipByVisitor();
     if (e.key === "Enter") e.preventDefault();
     return;
   }
@@ -336,7 +354,7 @@ input.addEventListener("keydown", (e) => {
 
 /// Type a command into the prompt (quickly, so it's visible) and run it.
 export async function typeCommand(command) {
-  if (busy) return skip();
+  if (busy) return skipByVisitor();
   setInput("");
   for (const ch of command) {
     input.value += ch;
@@ -368,7 +386,7 @@ output.addEventListener("click", (e) => {
 });
 
 screen.addEventListener("click", (e) => {
-  if (busy) return skip();
+  if (busy) return skipByVisitor();
   // Not when selecting text to copy it, or clicking a link or form field.
   if (getSelection().toString() || e.target.closest("a, input, textarea, button")) return;
   focusPrompt({ evenOnTouch: true });
@@ -426,7 +444,7 @@ screen.addEventListener("focusin", () => requestAnimationFrame(keepFocusInView))
 
 // Typing anywhere goes to the prompt.
 document.addEventListener("keydown", (e) => {
-  if (busy) return skip();
+  if (busy) return skipByVisitor();
   const inField = e.target.closest?.("input, textarea, button");
   if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focusPrompt({ evenOnTouch: true });
 });

@@ -346,13 +346,34 @@ try:
         expect(fo).to_contain_text("Welcome to Arch Linux!", timeout=15_000)
         expect(fo).to_contain_text("Dependency failed for Reading the Documentation.", timeout=20_000)
         shot(f, "0-boot")
-        f.keyboard.press("Space")  # skip the rest
+        f.keyboard.press("Space")  # on a first visit, keys and taps don't skip
+        f.locator("#screen").click()
+        f.wait_for_timeout(500)
+        expect(fo).not_to_contain_text("home login: you")
+        expect(f.locator("#skip")).to_have_text("Skip ->")
+        f.locator("#skip").click()  # only the button does
+        expect(f.locator("#skip")).to_have_count(0)
         expect(fo).to_contain_text("you@home:~$ ssh user@johanbaskovec.fr", timeout=5000)
         expect(fo).to_contain_text("home login: you")
         expect(fo).to_contain_text("Want to work together?", timeout=10_000)  # then the page asked for
         expect(f).to_have_url(BASE + "/en/resume")
         expect(f.locator("#prompt")).to_be_visible(timeout=10_000)
-        step(f"first visit: {laptop}; Arch boots and logs in, then ssh; a key skips; then the page asked for")
+        step(f"first visit: {laptop}; Arch boots and logs in, then ssh; only Skip skips; then the page asked for")
+
+        if has_gl:  # Skip on the laptop itself: straight to the page
+            g = browser.new_context(viewport={"width": 800, "height": 600}, locale="en-US").new_page()
+            watch(g, "skip")
+            g.goto(BASE + "/en/resume")
+            expect(g.locator("#intro .power")).to_have_text("Click to power on", timeout=20_000)
+            g.keyboard.press("Tab")  # Skip comes first
+            expect(g.locator("#skip")).to_be_focused()
+            g.keyboard.press("Enter")
+            expect(g.locator("#intro")).to_have_count(0, timeout=5000)
+            expect(g.locator("#output")).to_contain_text("Want to work together?", timeout=5000)
+            expect(g.locator("#prompt")).to_be_visible(timeout=5000)
+            expect(g.locator("#skip")).to_have_count(0)
+            g.context.close()
+            step("Skip from the laptop, with the keyboard: straight to the page")
 
         f.reload()
         expect(fo).to_contain_text("ssh user@johanbaskovec.fr")
