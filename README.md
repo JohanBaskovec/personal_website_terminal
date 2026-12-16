@@ -109,9 +109,12 @@ repository. Going live is separate: merge `dev` into `main`, then deploy:
 
 ## Deploy
 
-    cargo build --release
-    install -m 755 target/release/site /usr/local/bin/site
-    systemctl restart site
+    git push origin origin/dev:main   # exactly what was tested on the dev site
+    deploy-live site                  # on the server
+
+This takes the program that GitHub tested and that already runs on the dev site,
+makes a backup and goes back by itself if the site doesn't answer. See
+`deploy/live/README.md` in the cloud repository.
 
 `deploy/site.service` goes in `/etc/systemd/system/`. The app listens on
 127.0.0.1:3003 behind nginx; the nginx config (TLS, rate limit on
