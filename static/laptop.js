@@ -1,4 +1,4 @@
-// The intro: a grey laptop in a neon city, seen from the side. Click it: the
+// The intro: a grey laptop in a neon city, seen from the front. Click it: the
 // keyboard and the screen light up and the camera flies into the screen,
 // which then becomes the page itself (the terminal, plain HTML).
 //
@@ -20,10 +20,10 @@ const DH = 1.9;         // display height (16:10)
 const DISPLAY_Y = LID_H / 2 + 0.04; // display centre, up the lid (bigger chin)
 const HINGE = [0, BASE_T + 0.005, -D / 2 + 0.07];
 
-// Camera: where it waits (side view), and how it gets into the screen.
-const LOOK = [0, 0.8, -0.5];
-const AZIMUTH = 1.12;   // from the front, towards the right side (radians)
-const ELEVATION = 0.2;
+// Camera: where it waits (in front, a little above), and how it gets into the screen.
+const LOOK = [0, 1.05, -0.35];
+const AZIMUTH = 0;      // 0: straight in front; towards the right side is positive (radians)
+const ELEVATION = 0.17;
 const FLIGHT = reduced ? 1.2 : 2.9; // seconds
 
 /// Show the laptop and wait for a click, then power it on and fly into the
@@ -188,8 +188,8 @@ function createStage(THREE, ui) {
   };
   addEventListener("pointermove", onPointer);
 
-  /// The side view, gently swaying and following the mouse a little.
-  function sidePose(time, out) {
+  /// Where the camera waits, gently swaying and following the mouse a little.
+  function restPose(time, out) {
     const sway = reduced ? 0 : Math.sin(time * 0.23) * 0.07;
     const azimuth = AZIMUTH + sway - pointer.sx * 0.12;
     const elevation = ELEVATION + (reduced ? 0 : Math.sin(time * 0.17) * 0.025) + pointer.sy * 0.06;
@@ -217,9 +217,9 @@ function createStage(THREE, ui) {
   let flight = null; // { t0, direction: 1 in, -1 out, resolve }
 
   function flightPose(t) {
-    // Quadratic Bezier: from the side view, swing round to the front of the
+    // Quadratic Bezier: from where it waits, round to the front of the
     // screen, then straight in.
-    sidePose(start, from);
+    restPose(start, from);
     to.copy(display.centre).addScaledVector(display.normal, screenDistance());
     control.copy(display.centre).addScaledVector(display.normal, from.distanceTo(display.centre) * 0.85);
     const e = ease(t);
@@ -259,7 +259,7 @@ function createStage(THREE, ui) {
     if (!flight && !laptop.inside) start += dt;
     const time = now / 1000;
 
-    // How far along the way into the screen: 0 side view, 1 screen.
+    // How far along the way into the screen: 0 waiting, 1 screen.
     let progress = laptop.inside ? 1 : 0;
     if (flight) {
       const t = Math.min(1, (now - flight.t0) / 1000 / FLIGHT);
@@ -274,7 +274,7 @@ function createStage(THREE, ui) {
       flightPose(1);
     } else {
       camera.up.copy(worldUp);
-      camera.position.copy(sidePose(start, from));
+      camera.position.copy(restPose(start, from));
       camera.lookAt(look);
     }
 
@@ -681,7 +681,7 @@ function buildLaptop(THREE) {
   baseGeometry.translate(0, BASE_T / 2, 0);
   group.add(new THREE.Mesh(baseGeometry, aluminium));
 
-  // Ports and the power light on the right side, the one we see.
+  // Ports on the right side.
   const side = W / 2 + 0.0005;
   const port = (z, w, h) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.01, h, w), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.8 }));
@@ -692,9 +692,10 @@ function buildLaptop(THREE) {
   port(-0.38, 0.1, 0.032);
   port(-0.12, 0.16, 0.05);
   port(0.15, 0.05, 0.05);
+  // The power light, on the front edge.
   const ledMaterial = new THREE.MeshBasicMaterial({ color: 0x0b1210, toneMapped: false });
-  const led = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.018, 0.05), ledMaterial);
-  led.position.set(side, BASE_T / 2, D / 2 - 0.3);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.01), ledMaterial);
+  led.position.set(W / 2 - 0.4, BASE_T / 2, D / 2 + 0.0005);
   group.add(led);
 
   // Keyboard: a well that glows between the keys, the keys, their letters.
