@@ -23,12 +23,16 @@ StateDirectory=site
 Restart=on-failure
 RestartSec=2
 
-# All apps run as the same unprivileged user so they can share the accounts
-# database in /var/lib/accounts. systemd creates the state directories.
-User=webapps
-Group=webapps
-# Databases are readable only by webapps (they contain password hashes).
+# A user of its own, not the apps' (webapps): if this site, with its public
+# contact form, were ever taken over, the apps' data (accounts, todos, events,
+# notes) would stay out of its reach. Made once: see README.md, "Deploy".
+User=website
+Group=website
+# Its database (the contact messages) is readable only by it.
 UMask=0077
+# And not even visible: the apps', the dev sites', the backups.
+InaccessiblePaths=-/var/lib/accounts -/var/lib/todo -/var/lib/calendar -/var/lib/notes -/var/lib/dev -/var/lib/ntfy -/var/backups
+ProtectProc=invisible
 
 # Sandboxing: the process can only write to its state directories.
 NoNewPrivileges=yes

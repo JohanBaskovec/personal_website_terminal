@@ -4,8 +4,9 @@ After=site.service ntfy.service
 
 [Service]
 Type=oneshot
-User=webapps
-Group=webapps
+# The site's user: it only reads the site's database.
+User=website
+Group=website
 ExecStart=/usr/local/bin/contact-mail-alert
 # Write-only ntfy token for the "alerts" topic (root only on disk).
 LoadCredential=ntfy-token:/etc/credstore/ntfy-alert-token

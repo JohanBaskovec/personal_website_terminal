@@ -120,3 +120,16 @@ makes a backup and goes back by itself if the site doesn't answer. See
 `deploy/site.service` goes in `/etc/systemd/system/`. The app listens on
 127.0.0.1:3003 behind nginx; the nginx config (TLS, rate limit on
 `/api/contact`) is part of the server setup, not this repository.
+
+The site runs as a user of its own, `website`, not as the apps' `webapps`: it
+can't read their databases. Made once, as root (the dev site has the same with
+`website-dev`, see `deploy/dev/README.md` in the cloud repository):
+
+    useradd --system --no-create-home --shell /usr/sbin/nologin website
+    systemctl stop site contact-mail-alert.timer
+    # the new deploy/site.service and deploy/mail-alert/contact-mail-alert.service in /etc/systemd/system/, then:
+    chown -R website:website /var/lib/site /var/lib/contact-mail-alert
+    systemctl daemon-reload && systemctl start site contact-mail-alert.timer
+
+Its nightly backup has a unit of its own too (`backup-site`, in the cloud
+repository's `deploy/backup/`).
