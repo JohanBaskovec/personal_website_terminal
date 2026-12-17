@@ -1,6 +1,6 @@
 # Every push or merge to the dev branch: build, test, and publish the program
 # for https://dev.johanbaskovec.fr. The server installs it within a few minutes
-# (deploy/dev/ in the "cloud" repository). If anything fails, the dev site
+# (docs/dev.md in the "server" repository). If anything fails, the dev site
 # stays as it is.
 name: Dev build
 

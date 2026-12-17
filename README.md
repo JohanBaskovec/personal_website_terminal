@@ -83,10 +83,11 @@ SPF record only allows OVH to send mail for johanbaskovec.fr.
 | `MAIL_TO`            | (required with SMTP_HOST)   | `contact@johanbaskovec.fr`            |
 
 The password file, `/etc/credstore/site-smtp-password` (root, mode 600), is
-passed to the service by systemd (`ImportCredential=` in `deploy/site.service`).
+passed to the service by systemd (`ImportCredential=` in the server repository's
+`etc/systemd/system/site.service`).
 After creating or changing it: `systemctl restart site`.
 
-If messages stay unsent for over an hour, `deploy/mail-alert/` sends a push
+If messages stay unsent for over an hour, `contact-mail-alert` (server repository) sends a push
 notification to the phone (ntfy, on the same server), once a day while it lasts
 and once more when it works again. Installed as
 `/usr/local/bin/contact-mail-alert` with `contact-mail-alert.{service,timer}` in
@@ -105,7 +106,7 @@ without JavaScript.
 Every push or merge to the `dev` branch is tested by GitHub
 (`.github/workflows/dev.yml`) and, if that passes, appears on
 https://dev.johanbaskovec.fr (password) within a few minutes. How that works:
-`deploy/dev/README.md` in the [cloud](https://github.com/JohanBaskovec/cloud)
+`docs/dev.md` in the [server](https://github.com/JohanBaskovec/server)
 repository. Going live is separate: merge `dev` into `main`, then deploy:
 
 ## Deploy
@@ -115,21 +116,9 @@ repository. Going live is separate: merge `dev` into `main`, then deploy:
 
 This takes the program that GitHub tested and that already runs on the dev site,
 makes a backup and goes back by itself if the site doesn't answer. See
-`deploy/live/README.md` in the cloud repository.
+`docs/live.md` in the server repository.
 
-`deploy/site.service` goes in `/etc/systemd/system/`. The app listens on
-127.0.0.1:3003 behind nginx; the nginx config (TLS, rate limit on
-`/api/contact`) is part of the server setup, not this repository.
-
-The site runs as a user of its own, `website`, not as the apps' `webapps`: it
-can't read their databases. Made once, as root (the dev site has the same with
-`website-dev`, see `deploy/dev/README.md` in the cloud repository):
-
-    useradd --system --no-create-home --shell /usr/sbin/nologin website
-    systemctl stop site contact-mail-alert.timer
-    # the new deploy/site.service and deploy/mail-alert/contact-mail-alert.service in /etc/systemd/system/, then:
-    chown -R website:website /var/lib/site /var/lib/contact-mail-alert
-    systemctl daemon-reload && systemctl start site contact-mail-alert.timer
-
-Its nightly backup has a unit of its own too (`backup-site`, in the cloud
-repository's `deploy/backup/`).
+The server's configuration (the service, its user, nginx with the rate limit on
+`/api/contact`, the nightly backup and the alert below) is in the
+[server](https://github.com/JohanBaskovec/server) repository. The app listens
+on 127.0.0.1:3003 behind nginx, as its own user `website`.
