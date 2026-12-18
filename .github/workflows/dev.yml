@@ -59,10 +59,18 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # the release only; the server fetches it, GitHub has no access to the server
+      id-token: write # for the proof below (only minted once tests pass)
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
+      - run: mkdir -p dist && tar -xzf build.tar.gz -C dist
+      # A public proof, signed by GitHub, that this program was built here
+      # from this commit and passed tests. dev-update and deploy-live check it.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/site
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
